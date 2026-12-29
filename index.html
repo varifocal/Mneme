@@ -111,6 +111,7 @@
         <!-- Detect View -->
         <section id="view-detect" class="view-pane">
           <div class="detect-layout">
+            <div class="stage-column">
             <div class="stage-card">
               <video id="camera-video" class="stage-media" autoplay playsinline muted></video>
               <img id="static-image" class="stage-media hidden" alt="Uploaded test frame">
@@ -133,25 +134,25 @@
                 </div>
               </div>
 
-              <div class="control-dock">
-                <div class="control-dock__chips">
-                  <md-filter-chip id="chip-general" label="General" selected></md-filter-chip>
-                  <md-filter-chip id="chip-memory" label="Memory" selected></md-filter-chip>
-                  <md-filter-chip id="chip-knowledge" label="1K Details" selected></md-filter-chip>
-                </div>
-                <div class="control-dock__tools">
-                  <md-filled-tonal-icon-button id="btn-upload-photo" aria-label="Test on uploaded photo" title="Upload photo to inspect">
-                    <span class="material-symbols-rounded">image</span>
-                  </md-filled-tonal-icon-button>
-                  <md-filled-tonal-icon-button id="btn-flip-camera" aria-label="Switch camera" title="Switch front/rear camera">
-                    <span class="material-symbols-rounded">flip_camera_android</span>
-                  </md-filled-tonal-icon-button>
-                  <md-filled-tonal-icon-button id="btn-toggle-camera" aria-label="Pause or resume camera" title="Pause / Resume camera">
-                    <span id="icon-toggle-camera" class="material-symbols-rounded">videocam</span>
-                  </md-filled-tonal-icon-button>
-                </div>
+              <div class="camera-bar" role="toolbar" aria-label="Camera controls">
+                <md-filled-tonal-icon-button id="btn-upload-photo" aria-label="Test on uploaded photo" title="Upload photo to inspect">
+                  <span class="material-symbols-rounded">image</span>
+                </md-filled-tonal-icon-button>
+                <md-filled-icon-button id="btn-toggle-camera" class="camera-bar__primary" aria-label="Pause or resume camera" title="Pause / Resume camera">
+                  <span id="icon-toggle-camera" class="material-symbols-rounded">videocam</span>
+                </md-filled-icon-button>
+                <md-filled-tonal-icon-button id="btn-flip-camera" aria-label="Switch camera" title="Switch front/rear camera">
+                  <span class="material-symbols-rounded">flip_camera_android</span>
+                </md-filled-tonal-icon-button>
               </div>
               <input id="photo-file-input" type="file" accept="image/*" class="hidden">
+            </div>
+
+            <div class="mode-strip" aria-label="Detection modes">
+              <md-filter-chip id="chip-general" label="General" selected></md-filter-chip>
+              <md-filter-chip id="chip-memory" label="Memory" selected></md-filter-chip>
+              <md-filter-chip id="chip-knowledge" label="1K Details" selected></md-filter-chip>
+            </div>
             </div>
 
             <aside class="side-panel" aria-label="Detections and inspector">
