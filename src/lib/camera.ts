@@ -1,31 +1,63 @@
-/**
- * Mneme - local camera memory
- * License: Apache 2.0
- * github.com/bthavanish/Mneme
- *
- * camera.ts - wraps getUserMedia, pretty straightforward
- */
+// Camera stream manager with front/rear switching and clean teardown
 
-let stream: MediaStream | null = null;
+export type FacingMode = 'environment' | 'user';
 
-export async function startCamera(
-  videoEl: HTMLVideoElement,
-  facingMode: 'user' | 'environment' = 'user'
-): Promise<void> {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode },
-    });
-    videoEl.srcObject = stream;
-    await videoEl.play();
-  } catch (err: any) {
-    if (err.name === 'NotAllowedError') throw new Error('Camera blocked. Check browser settings.');
-    if (err.name === 'NotFoundError') throw new Error('No camera found.');
-    throw err;
+export class CameraController {
+  private stream: MediaStream | null = null;
+  private facing: FacingMode = 'environment';
+  private active = false;
+
+  get isActive(): boolean {
+    return this.active;
   }
-}
 
-export function stopCamera(): void {
-  stream?.getTracks().forEach(t => t.stop());
-  stream = null;
+  get facingMode(): FacingMode {
+    return this.facing;
+  }
+
+  async start(videoEl: HTMLVideoElement, preferredFacing?: FacingMode): Promise<void> {
+    if (preferredFacing) this.facing = preferredFacing;
+    this.stop(videoEl);
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Camera API is unavailable in this browser context (HTTPS required).');
+    }
+
+    const constraints: MediaStreamConstraints = {
+      audio: false,
+      video: {
+        facingMode: { ideal: this.facing },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
+    };
+
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch {
+      // Fallback to any available camera if ideal facingMode fails on desktop
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+    }
+
+    videoEl.srcObject = this.stream;
+    await videoEl.play();
+    this.active = true;
+  }
+
+  async flip(videoEl: HTMLVideoElement): Promise<FacingMode> {
+    this.facing = this.facing === 'environment' ? 'user' : 'environment';
+    await this.start(videoEl, this.facing);
+    return this.facing;
+  }
+
+  stop(videoEl?: HTMLVideoElement): void {
+    if (this.stream) {
+      for (const track of this.stream.getTracks()) track.stop();
+      this.stream = null;
+    }
+    if (videoEl) {
+      videoEl.srcObject = null;
+    }
+    this.active = false;
+  }
 }

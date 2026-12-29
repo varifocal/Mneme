@@ -1,397 +1,435 @@
-<!--
-  Mneme - local camera memory
-  License: Apache 2.0
-  github.com/bthavanish/Mneme
--->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark" data-accent="pixel">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Mneme</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Mneme — On-Device Computer Vision &amp; Visual Memory</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <style>
-    :root {
-      --bg: #2b2d31; --bg-surface: #3c3f45; --bg-muted: #4a4d53;
-      --text: #d7d1c6; --text-secondary: #9a9590; --text-on-dark: #2b2d31;
-      --border: #4a4d53; --border-light: #4a4d53;
-      --error: #e74c3c; --success: #2ecc71;
-      --font: 'Roboto Flex', -apple-system, sans-serif;
-      --radius-sm: 6px; --radius-md: 10px; --radius-lg: 16px; --radius-full: 9999px;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--font); background: var(--bg); color: var(--text); overflow: hidden; height: 100dvh; }
-    .loading-screen { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-    .loading-content { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 24px; width: 100%; max-width: 400px; }
-    .loading-title { font: 600 1.8rem/1 var(--font); color: var(--text); }
-    .loading-spinner { width: 28px; height: 28px; border: 2.5px solid var(--border); border-top-color: var(--text); border-radius: 50%; animation: spin 0.7s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .loading-status { text-align: center; width: 100%; }
-    .loading-status__text { font: 400 0.85rem/1.4 var(--font); color: var(--text); display: block; }
-    .loading-status__eta { font: 400 0.75rem/1 var(--font); color: var(--text-secondary); }
-    .progress-bar { width: 100%; height: 4px; background: var(--bg-muted); border-radius: 2px; overflow: hidden; margin-top: 8px; }
-    .progress-bar__fill { height: 100%; background: var(--text); border-radius: 2px; transition: width 0.2s; }
-    .progress-info { display: flex; justify-content: space-between; width: 100%; margin-top: 4px; }
-    .progress-info span { font: 400 0.7rem/1 var(--font); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-    .loading-log { width: 100%; max-height: 140px; overflow-y: auto; padding: 10px; border-radius: var(--radius-sm); background: var(--bg-muted); font: 400 0.65rem/1.5 'Courier New', monospace; color: var(--text-secondary); text-align: left; }
-    .loading-log__line { padding: 1px 0; white-space: pre-wrap; word-break: break-all; }
-    .loading-log__line--ok { color: var(--success); }
-    .loading-log__line--err { color: var(--error); }
-    .loading-screen.fade-out { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
-    .consent-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 28px 24px; max-width: 380px; width: 100%; text-align: center; }
-    .consent-card__icon { width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--bg-muted); display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; font-size: 24px; }
-    .consent-card__title { font: 500 1.2rem/1.4 var(--font); margin: 0 0 8px; }
-    .consent-card__desc { font: 400 0.85rem/1.5 var(--font); color: var(--text-secondary); margin: 0 0 16px; }
-    .consent-card__size { font: 500 0.8rem/1 var(--font); color: var(--text); margin-bottom: 20px; }
-    .consent-card__actions { display: flex; gap: 10px; justify-content: center; }
-    .consent-btn { border: none; cursor: pointer; font: 500 0.85rem/1 var(--font); border-radius: var(--radius-full); padding: 10px 24px; }
-    .consent-btn--decline { background: var(--bg-muted); color: var(--text-secondary); }
-    .consent-btn--accept { background: var(--text); color: var(--text-on-dark); }
-  </style>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,100..900&display=swap">
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400..700&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..600,0..1,0">
 </head>
 <body>
-  <!-- Loading Screen -->
-  <div id="loading-screen" class="loading-screen">
-    <div class="loading-content">
-      <h1 class="loading-title">Mneme</h1>
-
-      <!-- Download Consent -->
-      <div id="download-consent" class="consent-card" style="display: none;">
-        <div class="consent-card__icon">
-          <span class="material-symbols-outlined">download</span>
-        </div>
-        <h2 class="consent-card__title">Download AI models?</h2>
-        <p class="consent-card__desc">
-          Mneme needs to download machine learning models (~5MB) to run face and object detection locally in your browser. Nothing leaves your device after download.
+  <!-- Boot / Low-End Hardware Gate / Model Loader -->
+  <div id="boot-screen" class="boot-screen">
+    <!-- 1. Low-End Device Warning Gate -->
+    <section id="low-end-gate" class="boot-card hidden" aria-labelledby="low-end-title">
+      <div class="boot-badge boot-badge--warn">
+        <span class="material-symbols-rounded filled">warning</span>
+      </div>
+      <div>
+        <h1 id="low-end-title" class="boot-title">Low-end hardware detected</h1>
+        <p class="boot-subtitle">
+          Mneme runs neural networks directly in your browser using WebAssembly SIMD and WebGL. On lower-power hardware, live detection may run at lower frame rates, warm up the device, or take extra memory.
         </p>
-        <div class="consent-card__size">~5MB download</div>
-        <div class="consent-card__actions">
-          <button id="consent-decline" class="consent-btn consent-btn--decline" type="button">Decline</button>
-          <button id="consent-accept" class="consent-btn consent-btn--accept" type="button">Download</button>
-        </div>
       </div>
+      <div id="low-end-hw-grid" class="hw-grid"></div>
+      <ul id="low-end-reasons" class="reason-list"></ul>
+      <label class="consent-row">
+        <md-checkbox id="low-end-remember" touch-target="wrapper"></md-checkbox>
+        <span>Remember my choice on this device</span>
+      </label>
+      <div class="boot-actions">
+        <md-filled-tonal-button id="btn-low-end-full">Load full mode anyway</md-filled-tonal-button>
+        <md-filled-button id="btn-low-end-lite">Continue in Lite mode</md-filled-button>
+      </div>
+    </section>
 
-      <!-- Face Consent -->
-      <div id="face-consent" class="consent-card" style="display: none;">
-        <div class="consent-card__icon">
-          <span class="material-symbols-outlined">face</span>
-        </div>
-        <h2 class="consent-card__title">Enable face memory?</h2>
-        <p class="consent-card__desc">
-          Face data stays as a math fingerprint inside your browser. Nothing leaves your device. You can delete everything anytime.
+    <!-- 2. Local Model Download Consent -->
+    <section id="model-gate" class="boot-card hidden" aria-labelledby="model-gate-title">
+      <div class="boot-badge">
+        <span class="material-symbols-rounded filled">neurology</span>
+      </div>
+      <div>
+        <h1 id="model-gate-title" class="boot-title">Mneme runs 100% locally</h1>
+        <p class="boot-subtitle">
+          Everything happens inside your browser via MediaPipe WebAssembly SIMD and WebGL. Camera frames and saved visual memories never leave this device. Models are cached locally after the first download.
         </p>
-        <div class="consent-card__actions">
-          <button id="face-decline" class="consent-btn consent-btn--decline" type="button">Skip</button>
-          <button id="face-accept" class="consent-btn consent-btn--accept" type="button">Enable</button>
-        </div>
       </div>
+      <div id="model-breakdown" class="model-breakdown"></div>
+      <div class="boot-actions">
+        <md-filled-button id="btn-start-models">Download models &amp; launch</md-filled-button>
+      </div>
+    </section>
 
-      <!-- Loading UI -->
-      <div id="loading-ui">
-        <div class="loading-spinner"></div>
-        <div class="loading-status">
-          <span id="loading-status-text" class="loading-status__text">Initializing...</span>
-          <span id="loading-eta" class="loading-status__eta"></span>
-        </div>
-        <div id="progress-container" style="display: none; width: 100%;">
-          <div class="progress-bar">
-            <div id="progress-fill" class="progress-bar__fill" style="width: 0%"></div>
-          </div>
-          <div class="progress-info">
-            <span id="progress-percent">0%</span>
-            <span id="progress-speed"></span>
-            <span id="progress-size"></span>
-          </div>
-        </div>
-        <div id="loading-log" class="loading-log"></div>
+    <!-- 3. Active Model Loader -->
+    <section id="loader-card" class="boot-card hidden" aria-live="polite">
+      <div class="boot-badge">
+        <span class="material-symbols-rounded filled">memory</span>
       </div>
-    </div>
+      <div>
+        <h1 class="boot-title">Starting vision engine</h1>
+        <p id="loader-status" class="boot-subtitle">Preparing WebAssembly SIMD runtime…</p>
+      </div>
+      <md-linear-progress id="loader-progress" value="0" indeterminate></md-linear-progress>
+      <div class="loader-meta">
+        <span id="loader-pct">0%</span>
+        <span id="loader-speed"></span>
+      </div>
+      <div id="loader-log" class="loader-log"></div>
+    </section>
   </div>
 
-  <!-- App Shell -->
-  <div id="app" class="app" style="display: none;">
+  <!-- Main AOSP Material 3 Shell -->
+  <div id="app-shell" class="app-shell hidden">
     <header class="top-bar">
-      <h1 class="top-bar__title">Mneme</h1>
+      <div class="top-bar__brand">
+        <div class="brand-mark">
+          <span class="material-symbols-rounded filled">radar</span>
+        </div>
+        <h1 class="top-bar__title">Mneme</h1>
+      </div>
+      <div id="telemetry-pill" class="telemetry-pill">
+        <span class="telemetry-dot"></span>
+        <span id="telemetry-text">WASM SIMD · Ready</span>
+      </div>
       <div class="top-bar__actions">
-        <button id="btn-about" class="icon-btn" aria-label="About">
-          <span class="material-symbols-outlined">info</span>
-        </button>
-        <button id="btn-settings" class="icon-btn" aria-label="Settings">
-          <span class="material-symbols-outlined">settings</span>
-        </button>
+        <md-icon-button id="btn-about" aria-label="About Mneme">
+          <span class="material-symbols-rounded">info</span>
+        </md-icon-button>
       </div>
     </header>
-    <div class="main-area">
-      <nav class="nav-rail" aria-label="Navigation">
-        <button class="nav-rail__item active" data-tab="detect">
-          <span class="nav-rail__indicator"></span>
-          <span class="material-symbols-outlined">radar</span>
-          <span class="nav-rail__label">Detect</span>
+
+    <div class="shell-body">
+      <nav class="nav-rail" aria-label="Primary navigation">
+        <button class="nav-item active" data-tab="detect" type="button">
+          <span class="nav-item__pill"><span class="material-symbols-rounded filled">radar</span></span>
+          <span class="nav-item__label">Detect</span>
         </button>
-        <button class="nav-rail__item" data-tab="memory">
-          <span class="nav-rail__indicator"></span>
-          <span class="material-symbols-outlined">collections_bookmark</span>
-          <span class="nav-rail__label">Memory</span>
+        <button class="nav-item" data-tab="memory" type="button">
+          <span class="nav-item__pill"><span class="material-symbols-rounded">collections_bookmark</span></span>
+          <span class="nav-item__label">Memory</span>
+        </button>
+        <button class="nav-item" data-tab="settings" type="button">
+          <span class="nav-item__pill"><span class="material-symbols-rounded">settings</span></span>
+          <span class="nav-item__label">Settings</span>
         </button>
       </nav>
-      <div id="tab-detect" class="tab-content tab-content--active">
-        <div class="camera-wrapper">
-          <div class="camera-box">
-            <div class="camera-container">
-              <video id="video-feed" autoplay playsinline muted aria-label="Camera feed" role="img"></video>
-              <canvas id="overlay-objects" class="overlay"></canvas>
-              <canvas id="overlay-faces" class="overlay"></canvas>
-              <div id="camera-error" class="camera-error" style="display: none;">
-                <span class="material-symbols-outlined" style="font-size: 48px; color: var(--error);">videocam_off</span>
-                <h2>Camera access needed</h2>
-                <p>Allow camera access in your browser settings.</p>
-                <button id="btn-retry-camera" class="btn-filled">Try again</button>
+
+      <main class="views-host">
+        <!-- Detect View -->
+        <section id="view-detect" class="view-pane">
+          <div class="detect-layout">
+            <div class="stage-card">
+              <video id="camera-video" class="stage-media" autoplay playsinline muted></video>
+              <img id="static-image" class="stage-media hidden" alt="Uploaded test frame">
+              <canvas id="detect-overlay" class="stage-overlay"></canvas>
+
+              <div class="scene-banner">
+                <div class="scene-pill">
+                  <span id="scene-title" class="scene-pill__title">Scanning frame</span>
+                  <span id="scene-counts" class="scene-pill__counts">Allow camera or upload a photo to inspect</span>
+                </div>
               </div>
-              <button id="btn-switch-camera" class="camera-switch" aria-label="Switch camera">
-                <span class="material-symbols-outlined">flip_camera_ios</span>
-              </button>
-              <div class="camera-controls">
-                <button id="btn-toggle-general" class="camera-control-btn active" aria-label="Toggle general detection">
-                  <span class="material-symbols-outlined">radar</span>
-                  <span class="camera-control-label">General</span>
-                </button>
-                <button id="btn-toggle-face" class="camera-control-btn" aria-label="Toggle sample detection">
-                  <span class="material-symbols-outlined">face</span>
-                  <span class="camera-control-label">Sample</span>
-                </button>
-                <button id="btn-toggle-camera" class="camera-control-btn active" aria-label="Toggle camera">
-                  <span class="material-symbols-outlined">videocam</span>
-                  <span class="camera-control-label">Cam</span>
-                </button>
+
+              <div id="camera-fallback" class="camera-fallback hidden">
+                <span class="material-symbols-rounded">videocam_off</span>
+                <h3 id="camera-fallback-title">Camera unavailable</h3>
+                <p id="camera-fallback-desc">Allow camera access in your browser, or upload any photo to run local detection right away.</p>
+                <div class="camera-fallback__actions">
+                  <md-filled-tonal-button id="btn-retry-camera">Retry camera</md-filled-tonal-button>
+                  <md-filled-button id="btn-upload-fallback">Upload photo</md-filled-button>
+                </div>
+              </div>
+
+              <div class="control-dock">
+                <div class="control-dock__chips">
+                  <md-filter-chip id="chip-general" label="General" selected></md-filter-chip>
+                  <md-filter-chip id="chip-memory" label="Memory" selected></md-filter-chip>
+                  <md-filter-chip id="chip-knowledge" label="1K Details" selected></md-filter-chip>
+                </div>
+                <div class="control-dock__tools">
+                  <md-filled-tonal-icon-button id="btn-upload-photo" aria-label="Test on uploaded photo" title="Upload photo to inspect">
+                    <span class="material-symbols-rounded">image</span>
+                  </md-filled-tonal-icon-button>
+                  <md-filled-tonal-icon-button id="btn-flip-camera" aria-label="Switch camera" title="Switch front/rear camera">
+                    <span class="material-symbols-rounded">flip_camera_android</span>
+                  </md-filled-tonal-icon-button>
+                  <md-filled-tonal-icon-button id="btn-toggle-camera" aria-label="Pause or resume camera" title="Pause / Resume camera">
+                    <span id="icon-toggle-camera" class="material-symbols-rounded">videocam</span>
+                  </md-filled-tonal-icon-button>
+                </div>
+              </div>
+              <input id="photo-file-input" type="file" accept="image/*" class="hidden">
+            </div>
+
+            <aside class="side-panel" aria-label="Detections and inspector">
+              <div class="side-panel__header">
+                <h2 class="side-panel__title">Live Detections</h2>
+                <div class="side-panel__actions">
+                  <md-icon-button id="btn-export-log" aria-label="Export JSON log" title="Export log JSON">
+                    <span class="material-symbols-rounded">download</span>
+                  </md-icon-button>
+                  <md-icon-button id="btn-clear-log" aria-label="Clear log" title="Clear detection log">
+                    <span class="material-symbols-rounded">delete_sweep</span>
+                  </md-icon-button>
+                </div>
+              </div>
+
+              <div id="inspector-card" class="inspector-card hidden">
+                <div class="inspector-card__top">
+                  <span id="inspector-category" class="inspector-card__cat">Category</span>
+                  <md-icon-button id="btn-close-inspector" aria-label="Close inspector">
+                    <span class="material-symbols-rounded">close</span>
+                  </md-icon-button>
+                </div>
+                <div id="inspector-title" class="inspector-card__title">Object</div>
+                <p id="inspector-summary" class="inspector-card__text"></p>
+                <div class="inspector-card__meta">
+                  <span id="inspector-material"></span>
+                  <span id="inspector-position"></span>
+                  <span id="inspector-tip"></span>
+                </div>
+                <md-filled-tonal-button id="btn-quick-save-memory">Save this item to Memory</md-filled-tonal-button>
+              </div>
+
+              <div id="log-empty" class="log-empty">
+                <span class="material-symbols-rounded">radar</span>
+                <p>Detections appear here with confidence scores and visual context. Tap any entry to inspect it.</p>
+              </div>
+              <div id="log-list" class="log-list hidden"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Memory View -->
+        <section id="view-memory" class="view-pane hidden">
+          <div class="scroll-page">
+            <div class="page-header">
+              <div>
+                <h2>Visual Memory</h2>
+                <p>Matched locally using 1024-D MobileNetV3 cosine similarity embeddings.</p>
+              </div>
+            </div>
+            <div class="privacy-banner">
+              <span class="material-symbols-rounded filled">verified_user</span>
+              <span>Stored exclusively in your browser's IndexedDB. Zero cloud sync, zero external uploads.</span>
+            </div>
+            <div>
+              <h3 class="section-heading">People</h3>
+              <div id="memory-people-grid" class="memory-grid"></div>
+            </div>
+            <div>
+              <h3 class="section-heading">Objects</h3>
+              <div id="memory-objects-grid" class="memory-grid"></div>
+            </div>
+          </div>
+          <md-fab id="btn-open-add-memory" class="floating-fab" variant="primary" label="Add sample">
+            <span slot="icon" class="material-symbols-rounded">add</span>
+          </md-fab>
+        </section>
+
+        <!-- Settings View (AOSP Grouped Preference Cards) -->
+        <section id="view-settings" class="view-pane hidden">
+          <div class="scroll-page">
+            <div class="page-header">
+              <div>
+                <h2>Settings</h2>
+                <p>Tune model accuracy, WASM/GPU performance, and AOSP Material You styling.</p>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="section-heading">Wallpaper &amp; Style</h3>
+              <div class="aosp-group">
+                <div class="aosp-row aosp-row--stack">
+                  <div>
+                    <div class="aosp-row__title">Color palette</div>
+                    <div class="aosp-row__desc">AOSP Material You tonal scheme</div>
+                  </div>
+                  <div id="accent-swatches" class="swatch-row">
+                    <button class="swatch-btn active" data-accent="pixel" type="button"><span class="swatch-dot" style="background:#a8c7fa"></span>Pixel Blue</button>
+                    <button class="swatch-btn" data-accent="sage" type="button"><span class="swatch-dot" style="background:#a6d396"></span>Monet Sage</button>
+                    <button class="swatch-btn" data-accent="terracotta" type="button"><span class="swatch-dot" style="background:#ffb59d"></span>Terracotta</button>
+                    <button class="swatch-btn" data-accent="iris" type="button"><span class="swatch-dot" style="background:#cfbcff"></span>Iris</button>
+                  </div>
+                </div>
+                <div class="aosp-row">
+                  <div>
+                    <div class="aosp-row__title">Dark theme</div>
+                    <div class="aosp-row__desc">Use AOSP dark tonal surfaces</div>
+                  </div>
+                  <md-switch id="sw-dark-theme" selected></md-switch>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="section-heading">Vision Engine (WASM SIMD / WebGL)</h3>
+              <div class="aosp-group">
+                <div class="aosp-row aosp-row--stack">
+                  <div>
+                    <div class="aosp-row__title">Object detector model</div>
+                    <div class="aosp-row__desc">EfficientDet-Lite0 (4.6 MB, fast) or EfficientDet-Lite2 (7.5 MB, higher accuracy)</div>
+                  </div>
+                  <div class="swatch-row">
+                    <button class="swatch-btn active" data-detector="lite0" type="button">EfficientDet-Lite0 (Fast)</button>
+                    <button class="swatch-btn" data-detector="lite2" type="button">EfficientDet-Lite2 (Accurate)</button>
+                  </div>
+                </div>
+                <div class="aosp-row aosp-row--stack">
+                  <div>
+                    <div class="aosp-row__title">Inference pace</div>
+                    <div class="aosp-row__desc">Controls frame interval to balance responsiveness and battery/thermals</div>
+                  </div>
+                  <div class="swatch-row">
+                    <button class="swatch-btn" data-preset="eco" type="button">Eco (Lite)</button>
+                    <button class="swatch-btn active" data-preset="balanced" type="button">Balanced</button>
+                    <button class="swatch-btn" data-preset="fast" type="button">Responsive</button>
+                  </div>
+                </div>
+                <div class="aosp-row">
+                  <div>
+                    <div class="aosp-row__title">1,000-class fine-grained knowledge</div>
+                    <div class="aosp-row__desc">Runs EfficientNet-Lite0 on detected objects to refine species, breeds, and items</div>
+                  </div>
+                  <md-switch id="sw-fine-classify" selected></md-switch>
+                </div>
+                <div class="aosp-row aosp-row--stack">
+                  <div class="aosp-row__head">
+                    <div class="aosp-row__title">Detection confidence threshold</div>
+                    <span id="val-score-thresh" class="aosp-row__val">45%</span>
+                  </div>
+                  <md-slider id="sl-score-thresh" min="25" max="85" step="5" value="45" labeled></md-slider>
+                </div>
+                <div class="aosp-row aosp-row--stack">
+                  <div class="aosp-row__head">
+                    <div class="aosp-row__title">Visual memory match strictness</div>
+                    <span id="val-mem-thresh" class="aosp-row__val">62%</span>
+                  </div>
+                  <md-slider id="sl-mem-thresh" min="45" max="88" step="2" value="62" labeled></md-slider>
+                </div>
+                <div class="aosp-row aosp-row--stack">
+                  <div class="aosp-row__head">
+                    <div class="aosp-row__title">Max tracked boxes per frame</div>
+                    <span id="val-max-boxes" class="aosp-row__val">10</span>
+                  </div>
+                  <md-slider id="sl-max-boxes" min="2" max="20" step="1" value="10" labeled></md-slider>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="section-heading">Camera &amp; Overlay</h3>
+              <div class="aosp-group">
+                <div class="aosp-row">
+                  <div>
+                    <div class="aosp-row__title">Show confidence percentages</div>
+                    <div class="aosp-row__desc">Display score badges next to box labels</div>
+                  </div>
+                  <md-switch id="sw-show-conf" selected></md-switch>
+                </div>
+                <div class="aosp-row">
+                  <div>
+                    <div class="aosp-row__title">Mirror camera preview</div>
+                    <div class="aosp-row__desc">Flip preview horizontally for selfie cameras</div>
+                  </div>
+                  <md-switch id="sw-mirror"></md-switch>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="section-heading">Hardware &amp; Local Storage</h3>
+              <div class="aosp-group">
+                <div class="aosp-row aosp-row--stack">
+                  <div>
+                    <div class="aosp-row__title">Device profile</div>
+                    <div id="settings-hw-summary" class="aosp-row__desc">Checking hardware…</div>
+                  </div>
+                  <div id="settings-cache-summary" class="aosp-row__desc">Checking model cache…</div>
+                  <div class="actions-wrap">
+                    <md-outlined-button id="btn-preview-low-end">Preview low-end warning</md-outlined-button>
+                    <md-outlined-button id="btn-clear-memories">Delete saved memories</md-outlined-button>
+                    <md-outlined-button id="btn-clear-models">Clear cached models</md-outlined-button>
+                    <md-text-button id="btn-reset-settings">Reset defaults</md-text-button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-        <aside id="detection-log-panel" class="detection-log-panel">
-          <div class="detection-log__header">
-            <h2 class="detection-log__title">Detections</h2>
-          </div>
-          <div id="detection-log-list" class="detection-log__list"></div>
-          <div id="detection-log-empty" class="detection-log__empty">
-            <span class="material-symbols-outlined">radar</span>
-            <p>No detections yet</p>
-          </div>
-        </aside>
-      </div>
-      <div id="tab-memory" class="tab-content" style="display: none;">
-        <div class="memory-page">
-          <div class="memory-header">
-            <h2 class="memory-header__title">Memory</h2>
-            <button id="btn-add-memory" class="icon-btn" aria-label="Add to memory">
-              <span class="material-symbols-outlined">add</span>
-            </button>
-          </div>
-          <div class="memory-local-badge">
-            <span class="material-symbols-outlined">phonelink_lock</span>
-            <span>LOCAL ONLY — nothing leaves this device</span>
-          </div>
-          <div class="memory-section">
-            <h3 class="memory-section__title">People</h3>
-            <div id="memory-people-grid" class="memory-grid">
-              <div id="memory-people-empty" class="memory-empty"><p>No people saved yet</p></div>
-            </div>
-          </div>
-          <div class="memory-section">
-            <h3 class="memory-section__title">Objects</h3>
-            <div id="memory-objects-grid" class="memory-grid">
-              <div id="memory-objects-empty" class="memory-empty"><p>No objects saved yet</p></div>
-            </div>
-          </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
-    <nav class="bottom-nav" aria-label="Navigation">
-      <button class="bottom-nav__item active" data-tab="detect">
-        <div class="bottom-nav__icon-wrap">
-          <span class="bottom-nav__indicator"></span>
-          <span class="material-symbols-outlined">radar</span>
-        </div>
-        <span class="bottom-nav__label">Detect</span>
+
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="nav-item active" data-tab="detect" type="button">
+        <span class="nav-item__pill"><span class="material-symbols-rounded filled">radar</span></span>
+        <span class="nav-item__label">Detect</span>
       </button>
-      <button class="bottom-nav__item" data-tab="memory">
-        <div class="bottom-nav__icon-wrap">
-          <span class="bottom-nav__indicator"></span>
-          <span class="material-symbols-outlined">collections_bookmark</span>
-        </div>
-        <span class="bottom-nav__label">Memory</span>
+      <button class="nav-item" data-tab="memory" type="button">
+        <span class="nav-item__pill"><span class="material-symbols-rounded">collections_bookmark</span></span>
+        <span class="nav-item__label">Memory</span>
+      </button>
+      <button class="nav-item" data-tab="settings" type="button">
+        <span class="nav-item__pill"><span class="material-symbols-rounded">settings</span></span>
+        <span class="nav-item__label">Settings</span>
       </button>
     </nav>
   </div>
 
-  <div id="scrim" class="scrim" aria-hidden="true"></div>
-
-  <dialog id="add-memory-dialog" class="add-memory-dialog">
-    <div class="add-memory-dialog__header">
-      <h2>Add to Memory</h2>
-      <button id="btn-close-add-memory" class="icon-btn" aria-label="Close">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
-    <div class="add-memory-dialog__body">
-      <button id="btn-add-person" class="memory-type-btn">
-        <span class="material-symbols-outlined">person</span>
-        <span>Person</span>
-      </button>
-      <button id="btn-add-object" class="memory-type-btn">
-        <span class="material-symbols-outlined">category</span>
-        <span>Object</span>
-      </button>
-    </div>
-  </dialog>
-
-  <div id="capture-screen" class="capture-screen" style="display: none;">
-    <div class="capture-header">
-      <button id="btn-close-capture" class="icon-btn icon-btn--white" aria-label="Close">
-        <span class="material-symbols-outlined">arrow_back</span>
-      </button>
-      <h2 id="capture-title" class="capture-header__title">Add Person</h2>
-      <div style="width: 48px;"></div>
-    </div>
-    <div class="capture-body">
-      <div class="capture-preview">
+  <!-- Add Visual Memory Dialog -->
+  <md-dialog id="memory-dialog">
+    <div slot="headline">Save to Visual Memory</div>
+    <div slot="content" class="dialog-body">
+      <div class="swatch-row">
+        <button class="swatch-btn active" data-mem-kind="person" type="button">Person (Face)</button>
+        <button class="swatch-btn" data-mem-kind="object" type="button">Object (Visual)</button>
+      </div>
+      <md-outlined-text-field id="memory-name-input" label="Name (e.g. Alex, Blue Bottle)" maxlength="48"></md-outlined-text-field>
+      <div class="capture-preview-box">
         <video id="capture-video" autoplay playsinline muted></video>
-        <div id="capture-face-box" class="capture-face-box" style="display: none;"></div>
       </div>
+      <div class="actions-wrap">
+        <md-filled-tonal-button id="btn-capture-sample">Capture frame</md-filled-tonal-button>
+        <md-outlined-button id="btn-upload-sample">Upload photo</md-outlined-button>
+      </div>
+      <input id="sample-file-input" type="file" accept="image/*" class="hidden">
+      <div id="capture-status" class="aosp-row__desc">Take 1–3 clear angles for best matching.</div>
+      <div id="capture-thumbs" class="thumb-strip"></div>
     </div>
-    <div class="capture-footer">
-      <div id="capture-count" class="capture-count">0 photos</div>
-      <button id="btn-shutter" class="shutter-btn" aria-label="Take photo">
-        <div class="shutter-btn__ring"></div>
-      </button>
-      <button id="btn-done-capture" class="btn-filled" style="display: none;">Done</button>
+    <div slot="actions">
+      <md-text-button id="btn-cancel-memory">Cancel</md-text-button>
+      <md-filled-button id="btn-save-memory" disabled>Save memory</md-filled-button>
     </div>
-  </div>
+  </md-dialog>
 
-  <div id="adjuster-screen" class="adjuster-screen" style="display: none;">
-    <div class="adjuster-header">
-      <button id="btn-close-adjuster" class="icon-btn" aria-label="Close">
-        <span class="material-symbols-outlined">arrow_back</span>
-      </button>
-      <h2 class="adjuster-header__title">Adjust Frame</h2>
-      <button id="btn-use-crop" class="btn-filled">Use Frame</button>
-    </div>
-    <div class="adjuster-body">
-      <div class="adjuster-canvas-wrap">
-        <canvas id="adjuster-canvas"></canvas>
-        <div id="crop-handle-tl" class="crop-handle crop-handle--tl"></div>
-        <div id="crop-handle-tr" class="crop-handle crop-handle--tr"></div>
-        <div id="crop-handle-bl" class="crop-handle crop-handle--bl"></div>
-        <div id="crop-handle-br" class="crop-handle crop-handle--br"></div>
+  <!-- About Dialog -->
+  <md-dialog id="about-dialog">
+    <div slot="headline">About Mneme</div>
+    <div slot="content" class="dialog-body">
+      <p class="boot-subtitle">
+        Mneme is a local-first computer vision workbench built for GitHub Pages. Everything runs in your browser using MediaPipe WebAssembly SIMD and WebGL acceleration.
+      </p>
+      <div class="aosp-group">
+        <div class="aosp-row">
+          <div>
+            <div class="aosp-row__title">Object Detection</div>
+            <div class="aosp-row__desc">EfficientDet-Lite0 / Lite2 (Int8 LiteRT)</div>
+          </div>
+        </div>
+        <div class="aosp-row">
+          <div>
+            <div class="aosp-row__title">Face &amp; Visual Memory</div>
+            <div class="aosp-row__desc">BlazeFace FP16 + MobileNetV3 1024-D cosine similarity</div>
+          </div>
+        </div>
+        <div class="aosp-row">
+          <div>
+            <div class="aosp-row__title">Fine-Grained Knowledge</div>
+            <div class="aosp-row__desc">EfficientNet-Lite0 1,000-class classifier + on-device insights</div>
+          </div>
+        </div>
       </div>
+      <p class="aosp-row__desc">Apache-2.0 License · Forked and rebuilt from bthavanish/Mneme</p>
     </div>
-  </div>
+    <div slot="actions">
+      <md-filled-tonal-button id="btn-close-about">Close</md-filled-tonal-button>
+    </div>
+  </md-dialog>
 
-  <dialog id="name-dialog" class="name-dialog">
-    <div class="name-dialog__header">
-      <h2 id="name-dialog-title">Name</h2>
-    </div>
-    <form id="name-form" method="dialog">
-      <input id="name-input" type="text" class="name-input" placeholder="Enter a name" maxlength="50" required>
-      <div class="name-dialog__actions">
-        <button type="button" id="btn-cancel-name" class="btn-text">Cancel</button>
-        <button type="submit" class="btn-filled">Save</button>
-      </div>
-    </form>
-  </dialog>
-
-  <div id="settings-sheet" class="settings-sheet">
-    <div class="settings-sheet__header">
-      <h2>Settings</h2>
-      <button id="btn-close-settings" class="icon-btn" aria-label="Close settings">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
-    <div class="settings-sheet__body">
-      <div class="settings-row">
-        <label for="show-confidence">Show confidence scores</label>
-        <label class="switch">
-          <input type="checkbox" id="show-confidence" checked>
-          <span class="switch__track"></span>
-        </label>
-      </div>
-      <div class="settings-row">
-        <label for="mirror-video">Mirror camera</label>
-        <label class="switch">
-          <input type="checkbox" id="mirror-video">
-          <span class="switch__track"></span>
-        </label>
-      </div>
-      <div class="settings-row column">
-        <label for="detect-threshold">Detection threshold: <span id="detect-threshold-val">0.5</span></label>
-        <input type="range" id="detect-threshold" min="0.3" max="0.9" step="0.05" value="0.5" class="slider">
-      </div>
-      <div class="settings-row column">
-        <label for="face-threshold">Face match distance: <span id="face-threshold-val">0.6</span></label>
-        <input type="range" id="face-threshold" min="0.3" max="0.8" step="0.05" value="0.6" class="slider">
-      </div>
-      <hr class="settings-divider">
-      <h3 class="settings-section-title">Detection controls</h3>
-      <div class="settings-row column">
-        <label for="max-detections">Maximum boxes per frame: <span id="max-detections-val">10</span></label>
-        <input type="range" id="max-detections" min="1" max="20" step="1" value="10" class="slider">
-      </div>
-      <div class="settings-row column">
-        <label for="performance-mode">Inference speed</label>
-        <select id="performance-mode" class="settings-select">
-          <option value="battery">Battery saver</option>
-          <option value="balanced">Balanced</option>
-          <option value="responsive">Responsive</option>
-        </select>
-      </div>
-      <div class="settings-row">
-        <button id="btn-clear-log" class="btn-text">Clear detection history</button>
-        <button id="btn-reindex-samples" class="btn-text">Reindex samples</button>
-      </div>
-      <hr class="settings-divider">
-      <h3 class="settings-section-title">Object Detection Model</h3>
-      <div id="model-list" class="model-list"></div>
-      <hr class="settings-divider">
-      <h3 class="settings-section-title">Local data</h3>
-      <p id="storage-status" class="settings-help">Checking local storage…</p>
-      <div class="settings-row">
-        <button id="btn-delete-all-faces" class="btn-filled btn-error">Delete all face data</button>
-      </div>
-      <div class="settings-row">
-        <button id="btn-delete-all-memory" class="btn-filled btn-error">Delete all saved samples</button>
-      </div>
-      <div class="settings-row">
-        <button id="btn-delete-all-models" class="btn-filled btn-error">Delete all downloaded models</button>
-      </div>
-      <div class="settings-row">
-        <button id="btn-reset-settings" class="btn-text">Reset settings to defaults</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast-container" class="toast-container"></div>
-
-  <div id="about-page" class="about-page">
-    <div class="about-page__header">
-      <h2 class="about-page__header-title">About</h2>
-      <button id="btn-close-about" class="icon-btn" aria-label="Close about">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
-    <div id="about-page-content" style="padding: 20px; line-height: 1.6;">
-      <h3 style="margin: 0 0 12px;">Mneme</h3>
-      <p style="color: var(--text-secondary); margin: 0 0 16px;">Local camera memory. Nothing leaves your device.</p>
-      <p style="color: var(--text-secondary); margin: 0 0 8px;">Object detection via COCO-SSD. Face recognition via face-api.js. All running in your browser.</p>
-      <p style="color: var(--text-secondary); margin: 0; font-size: 0.8rem;">License: Apache 2.0<br>github.com/bthavanish/Mneme</p>
-    </div>
-  </div>
+  <div id="toast-stack" class="toast-stack"></div>
 
   <script type="module" src="/src/main.ts"></script>
 </body>
