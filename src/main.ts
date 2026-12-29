@@ -530,6 +530,31 @@ class MnemeApp {
 
     $('btn-retry-camera').addEventListener('click', () => void this.startLiveCamera());
 
+    // Tap-to-focus on live camera viewfinder
+    const stageCard = document.querySelector<HTMLElement>('.stage-card');
+    if (stageCard) {
+      stageCard.addEventListener('pointerdown', (ev) => {
+        if (this.staticMode || !this.camera.isActive) return;
+        const target = ev.target as HTMLElement | null;
+        if (target?.closest('.camera-bar, .scene-banner, .camera-fallback')) return;
+
+        const rect = stageCard.getBoundingClientRect();
+        const px = ev.clientX - rect.left;
+        const py = ev.clientY - rect.top;
+        const normX = rect.width > 0 ? px / rect.width : 0.5;
+        const normY = rect.height > 0 ? py / rect.height : 0.5;
+
+        const ring = document.createElement('span');
+        ring.className = 'focus-ring';
+        ring.style.left = `${px}px`;
+        ring.style.top = `${py}px`;
+        stageCard.appendChild(ring);
+        window.setTimeout(() => ring.remove(), 650);
+
+        void this.camera.refocus(normX, normY);
+      });
+    }
+
     const openFile = () => $<HTMLInputElement>('photo-file-input').click();
     $('btn-upload-photo').addEventListener('click', openFile);
     $('btn-upload-fallback').addEventListener('click', openFile);
